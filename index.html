@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>실기 연습 타이머</title>
+<style>
+  :root {
+    --bg: #15171a;
+    --text: #f3f1ec;
+    --muted: #8b8f96;
+    --line: #2c3036;
+    --accent: #f5c518;
+  }
+  body.warn {
+    --bg: #f5c518;
+    --text: #15171a;
+    --muted: #4d4318;
+    --line: #c9a20f;
+    --accent: #15171a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: clamp(12px, 2.5vw, 32px);
+    gap: clamp(10px, 1.8vh, 22px);
+    transition: background-color .6s, color .6s;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  h1 {
+    font-size: clamp(18px, 2.2vw, 30px);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .tasks {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: clamp(8px, 1.2vw, 16px);
+  }
+  button {
+    font: inherit;
+    color: var(--text);
+    background: transparent;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: border-color .15s, background-color .15s, color .15s;
+  }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .task {
+    padding: clamp(10px, 1.6vh, 20px) 8px;
+    font-size: clamp(16px, 2vw, 28px);
+    font-weight: 700;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .task small {
+    font-size: .7em;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .task[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--bg);
+  }
+  .task[aria-pressed="true"] small { color: var(--bg); }
+  .fs {
+    padding: 8px 14px;
+    font-size: clamp(14px, 1.2vw, 18px);
+    color: var(--muted);
+  }
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 0;
+  }
+  .steps {
+    display: flex;
+    gap: clamp(6px, 1vw, 14px);
+    list-style: none;
+    font-size: clamp(14px, 1.6vw, 24px);
+    margin-bottom: 1.2vh;
+  }
+  .steps li {
+    padding: .3em .9em;
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    color: var(--muted);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .steps li.now {
+    border-color: var(--text);
+    color: var(--text);
+    font-weight: 800;
+  }
+  .steps li.past { opacity: .45; }
+  .phase {
+    font-size: clamp(32px, 6vw, 96px);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+  }
+  .time {
+    font-size: min(26vw, 44vh);
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+    margin: .5vh 0 1vh;
+  }
+  .total {
+    font-size: clamp(16px, 2vw, 30px);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .total b { color: var(--text); font-weight: 700; }
+  .status {
+    font-size: clamp(15px, 1.8vw, 28px);
+    color: var(--muted);
+    min-height: 1.4em;
+    margin-top: .6vh;
+  }
+  .status.done { color: var(--text); font-weight: 700; }
+  .controls {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: clamp(8px, 1.2vw, 16px);
+    max-width: 900px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .controls button {
+    padding: clamp(14px, 2.4vh, 28px) 8px;
+    font-size: clamp(18px, 2.4vw, 34px);
+    font-weight: 700;
+  }
+  .primary {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+  .primary:hover { opacity: .9; }
+  .hint, .note {
+    text-align: center;
+    color: var(--muted);
+  }
+  .hint { font-size: clamp(12px, 1vw, 15px); }
+  .note { font-size: clamp(11px, 0.9vw, 14px); }
+  @media (max-width: 560px) {
+    .tasks { grid-template-columns: repeat(2, 1fr); }
+    .time { font-size: 24vw; }
+    .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>미용과 실기 연습 타이머</h1>
+    <button class="fs" id="fsBtn" type="button">전체 화면</button>
+  </header>
+
+  <div class="tasks" id="tasks">
+    <button class="task" type="button" data-name="커트" data-min="40" aria-pressed="true">커트<small>40분</small></button>
+    <button class="task" type="button" data-name="피부 관리" data-min="35" aria-pressed="false">피부 관리<small>35분</small></button>
+    <button class="task" type="button" data-name="네일" data-min="35" aria-pressed="false">네일<small>35분</small></button>
+    <button class="task" type="button" data-name="메이크업" data-min="40" aria-pressed="false">메이크업<small>40분</small></button>
+  </div>
+
+  <main>
+    <ol class="steps" id="steps"></ol>
+    <div class="phase" id="phase">준비</div>
+    <div class="time" id="time" role="timer" aria-live="off">05:00</div>
+    <div class="total"><span id="taskName">커트</span> 전체 남은 시간 <b id="total">40:00</b></div>
+    <div class="status" id="status">시작을 누르면 시간이 줄어듭니다</div>
+  </main>
+
+  <div class="controls">
+    <button class="primary" id="startBtn" type="button">시작</button>
+    <button id="resetBtn" type="button">처음부터</button>
+  </div>
+  <p class="hint">키보드: 스페이스바 시작·일시정지, R 처음부터</p>
+  <p class="note">시간은 연습용 값입니다. 실제 시험 시간은 큐넷에서 확인하세요.</p>
+
+<script>
+  const MIN = 60 * 1000;
+  const PREP = 5, FINISH = 5;
+
+  const timeEl = document.getElementById('time');
+  const phaseEl = document.getElementById('phase');
+  const totalEl = document.getElementById('total');
+  const taskNameEl = document.getElementById('taskName');
+  const stepsEl = document.getElementById('steps');
+  const statusEl = document.getElementById('status');
+  const startBtn = document.getElementById('startBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const taskBtns = document.querySelectorAll('.task');
+
+  let taskName = '커트';
+  let phases = [];
+  let totalMs = 0;
+  let remainMs = 0;
+  let endAt = 0;
+  let running = false;
+  let tick = null;
+  let lastPhase = 0;
+
+  function buildPhases(totalMin) {
+    phases = [
+      { name: '준비', ms: PREP * MIN },
+      { name: '시술', ms: (totalMin - PREP - FINISH) * MIN },
+      { name: '마무리', ms: FINISH * MIN }
+    ];
+    totalMs = totalMin * MIN;
+    stepsEl.innerHTML = phases.map(p =>
+      '<li>' + p.name + ' ' + Math.round(p.ms / MIN) + '분</li>'
+    ).join('');
+  }
+
+  // 지금 단계 번호와 그 단계의 남은 시간
+  function currentPhase() {
+    let elapsed = totalMs - remainMs;
+    for (let i = 0; i < phases.length; i++) {
+      if (elapsed < phases[i].ms) return { index: i, left: phases[i].ms - elapsed };
+      elapsed -= phases[i].ms;
+    }
+    return { index: phases.length - 1, left: 0 };
+  }
+
+  function format(ms) {
+    const s = Math.ceil(ms / 1000);
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+  }
+
+  function render() {
+    const p = currentPhase();
+    phaseEl.textContent = phases[p.index].name;
+    timeEl.textContent = format(p.left);
+    totalEl.textContent = format(remainMs);
+    taskNameEl.textContent = taskName;
+    [...stepsEl.children].forEach((li, i) => {
+      li.classList.toggle('now', i === p.index);
+      li.classList.toggle('past', i < p.index);
+    });
+    document.body.classList.toggle('warn', remainMs <= FINISH * MIN);
+    document.title = phases[p.index].name + ' ' + format(p.left) + ' · ' + taskName;
+    return p;
+  }
+
+  function setStatus(text, done) {
+    statusEl.textContent = text;
+    statusEl.classList.toggle('done', !!done);
+  }
+
+  let audioCtx = null;
+  function prepareSound() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {}
+  }
+
+  function tone(seconds, freq) {
+    try {
+      prepareSound();
+      const ctx = audioCtx;
+      const now = ctx.currentTime;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = freq;
+      o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(0.4, now + 0.03);
+      g.gain.setValueAtTime(0.4, now + Math.max(0.05, seconds - 0.3));
+      g.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+      o.start(now);
+      o.stop(now + seconds + 0.1);
+    } catch (e) {}
+  }
+  const shortBeep = () => tone(0.4, 1046);
+  const longBeep = () => tone(4, 880);
+
+  function step() {
+    remainMs = Math.max(0, endAt - Date.now());
+    const p = render();
+    if (remainMs === 0) {
+      stop();
+      startBtn.textContent = '시작';
+      setStatus('시간이 끝났습니다. 도구를 내려놓으세요', true);
+      longBeep();
+      return;
+    }
+    if (p.index !== lastPhase) {
+      lastPhase = p.index;
+      shortBeep();
+    }
+    setStatus(phases[p.index].name + ' 단계 진행 중');
+  }
+
+  function stop() {
+    running = false;
+    clearInterval(tick);
+    tick = null;
+  }
+
+  function start() {
+    if (remainMs === 0) return;
+    prepareSound();
+    endAt = Date.now() + remainMs;
+    lastPhase = currentPhase().index;
+    running = true;
+    startBtn.textContent = '일시정지';
+    tick = setInterval(step, 200);
+    step();
+  }
+
+  function pause() {
+    remainMs = Math.max(0, endAt - Date.now());
+    stop();
+    startBtn.textContent = '이어서 시작';
+    setStatus('일시정지됨');
+    render();
+  }
+
+  function reset() {
+    stop();
+    remainMs = totalMs;
+    lastPhase = 0;
+    startBtn.textContent = '시작';
+    setStatus('시작을 누르면 시간이 줄어듭니다');
+    render();
+  }
+
+  startBtn.addEventListener('click', () => running ? pause() : start());
+  resetBtn.addEventListener('click', reset);
+
+  taskBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      taskBtns.forEach(b => b.setAttribute('aria-pressed', 'false'));
+      btn.setAttribute('aria-pressed', 'true');
+      taskName = btn.dataset.name;
+      buildPhases(Number(btn.dataset.min));
+      reset();
+    });
+  });
+
+  document.getElementById('fsBtn').addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'BUTTON' && (e.code === 'Space' || e.key === 'Enter')) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      running ? pause() : start();
+    } else if (e.key === 'r' || e.key === 'R' || e.key === 'ㄱ') {
+      reset();
+    }
+  });
+
+  buildPhases(40);
+  reset();
+</script>
+</body>
+</html>
