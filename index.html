@@ -92,14 +92,15 @@
     align-items: center;
     justify-content: center;
     text-align: center;
-    min-height: 0;
   }
   .steps {
     display: flex;
     gap: clamp(6px, 1vw, 14px);
     list-style: none;
-    font-size: clamp(14px, 1.6vw, 24px);
-    margin-bottom: 1.2vh;
+    flex-wrap: wrap;
+    justify-content: center;
+    font-size: clamp(13px, min(1.6vw, 2.2vh), 24px);
+    margin-bottom: 1vh;
   }
   .steps li {
     padding: .3em .9em;
@@ -116,13 +117,13 @@
   }
   .steps li.past { opacity: .45; }
   .phase {
-    font-size: clamp(32px, 6vw, 96px);
+    font-size: clamp(28px, min(6vw, 8vh), 96px);
     font-weight: 800;
     letter-spacing: -0.01em;
     line-height: 1.1;
   }
   .time {
-    font-size: min(26vw, 44vh);
+    font-size: min(26vw, 34vh);
     font-weight: 800;
     line-height: 1;
     font-variant-numeric: tabular-nums;
@@ -167,6 +168,11 @@
   }
   .hint { font-size: clamp(12px, 1vw, 15px); }
   .note { font-size: clamp(11px, 0.9vw, 14px); }
+  @media (max-height: 820px) {
+    .hint { display: none; }
+    .time { font-size: min(26vw, 30vh); }
+    .task { padding: 8px; }
+  }
   @media (max-width: 560px) {
     .tasks { grid-template-columns: repeat(2, 1fr); }
     .time { font-size: 24vw; }
